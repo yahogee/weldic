@@ -1,4 +1,5 @@
 /* Device sync: copies to-dos and entries to the sync server (Cloudflare Worker) and merges what comes back.
+   It runs on every save, when the app opens or returns to the screen, and every POLL_INTERVAL_MS while visible.
    - Devices share one secret "connection code"; there is no login.
    - Every item carries t (last edit time). Deleted items stay as a tombstone { t, v: null } so a delete
      on one device also reaches the others. The newer t wins (last write wins).
@@ -14,6 +15,7 @@ const CODE_LENGTH = 32;                              // 만들어 주는 연결 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; // 헷갈리는 글자(0 O 1 l I) 제외
 const CODE_PATTERN = /^[A-Za-z0-9_-]{24,64}$/;       // 서버와 같은 코드 모양 규칙
 const PUSH_DELAY_MS = 1500;                          // 저장 후 이만큼 기다렸다가 한 번에 올림
+const POLL_INTERVAL_MS = 20000;                      // 앱이 화면에 보이는 동안 이 간격으로 서버를 확인함 (거의 실시간)
 const TOMBSTONE_KEEP_MS = 90 * 24 * 60 * 60 * 1000;  // 삭제 기록 보관 기간 (서버와 같음)
 const KINDS = [                                      // 동기화 대상: 이름, 읽기, 쓰기
   { name: "todos", load: loadTodos, save: saveTodos },
@@ -117,13 +119,14 @@ function applyMerged(kind, merged) {
   return { base, changed: before !== JSON.stringify(stored) };
 }
 
-/** Send local data, merge with the server's, and store the result. Safe to call at any time. */
-export async function syncNow() {
+/** Send local data, merge with the server's, and store the result. Safe to call at any time.
+    options.background = true is used by the periodic check: it does not flash "동기화 중…" on the screen. */
+export async function syncNow(options = {}) {
   const config = readConfig();
   if (!config || !isSyncAvailable()) return;
   if (running) { again = true; return; }
   running = true;
-  setStatus(STATES.syncing);
+  if (!options.background) setStatus(STATES.syncing);
   const startedAt = changeCount;
   try {
     const now = Date.now();
@@ -187,7 +190,11 @@ export function startSync() {
     if (isConnected()) schedulePush();
   });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(); });
-  window.addEventListener("online", syncNow);
+  window.addEventListener("online", () => syncNow());
+  // 앱이 화면에 보이고 인터넷이 되는 동안 일정 간격으로 서버를 확인해서, 다른 기기의 변경을 거의 실시간으로 받음
+  setInterval(() => {
+    if (document.visibilityState === "visible" && navigator.onLine !== false && isConnected()) syncNow({ background: true });
+  }, POLL_INTERVAL_MS);
   if (isConnected()) syncNow(); else setStatus(STATES.off);
 }
 

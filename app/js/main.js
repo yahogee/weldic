@@ -215,8 +215,23 @@ renderTab(DEFAULT_TAB);
 connectFromLink();
 startSync();
 // 다른 기기에서 바뀐 내용이 들어오면 "오늘" 화면을 다시 그림 (검색 중이거나 다른 탭이면 그대로 둠)
-onSyncPulled(() => {
-  if (!input.value.trim() && activeTab === "today") renderTab("today");
+// 단, 글을 입력하는 중이거나 수정창이 열려 있으면 입력이 지워지지 않도록 화면 갱신을 미뤘다가 입력이 끝나면 함
+let refreshPending = false;
+function isEditingNow() {
+  const active = document.activeElement;
+  const typing = active && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) && active !== input;
+  const draftText = [...results.querySelectorAll("input[type=text], textarea")].some((field) => field.value.trim() !== "");
+  return Boolean(typing) || draftText || results.querySelector(".event-editor, .todo-editor") !== null;
+}
+function refreshTodayIfIdle() {
+  if (input.value.trim() || activeTab !== "today") { refreshPending = false; return; }
+  if (isEditingNow()) { refreshPending = true; return; }
+  refreshPending = false;
+  renderTab("today");
+}
+onSyncPulled(refreshTodayIfIdle);
+document.addEventListener("focusout", () => {
+  if (refreshPending) setTimeout(refreshTodayIfIdle, 300);   // 입력창에서 벗어난 직후 상태를 확인하고 갱신
 });
 loadAllPages(store, () => {
   if (input.value.trim()) runSearch();   // refresh results as more documents arrive
