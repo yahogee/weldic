@@ -1,17 +1,17 @@
 /* Phone-call screens: the common answering frame, call types, real cases.
    All text goes through textContent (no HTML injection). */
-import { el } from "./render.js";
+import { el, tintGroup } from "./render.js";
 import { findTask, findCallType } from "./work-data.js";
 import { textElement, showLinked, linkedChips, taskDetail } from "./work-render.js";
 
 const GAP_CHIP_TEXT = "자료 일부 없음";
 
 /** Row shown in lists and search results for a call type or a real case. */
-export function callRow(ref) {
+export function callRow(ref, showCategory = true) {
   const row = el("span", "row-main");
   const { kind, item } = ref;
   row.append(el("span", "row-title", item.title));
-  row.append(el("span", "chip", kind === "case" ? "전화 사례" : item.category));
+  if (showCategory) row.append(el("span", "chip", kind === "case" ? "전화 사례" : item.category));
   if (kind === "type" && item.gap) row.append(el("span", "badge status-pending", GAP_CHIP_TEXT));
   return row;
 }
@@ -142,12 +142,23 @@ export function callsView(store, makeItem, onPractice) {
   practice.addEventListener("click", onPractice);
   root.append(practice);
 
-  const typeList = el("ul", "list");
-  [...types].sort((a, b) => a.title.localeCompare(b.title, "ko")).forEach((type) => {
-    const ref = { kind: "type", item: type };
-    typeList.append(makeItem(callRow(ref), () => callDetail(type, store)));
+  root.append(el("h2", "section-title", `민원 유형 ${types.length}개 (민원인이 한 말로 검색할 수도 있어요)`));
+  // 카테고리별로 묶고, 묶음마다 배경색을 다르게 (카테고리 글자 칩은 생략)
+  const byCategory = new Map();
+  types.forEach((type) => {
+    if (!byCategory.has(type.category)) byCategory.set(type.category, []);
+    byCategory.get(type.category).push(type);
   });
-  root.append(el("h2", "section-title", `민원 유형 ${types.length}개 (민원인이 한 말로 검색할 수도 있어요)`), typeList);
+  [...byCategory.keys()].sort((a, b) => a.localeCompare(b, "ko")).forEach((category, index) => {
+    const heading = el("h3", "group-title", category);
+    const typeList = el("ul", "list");
+    const items = byCategory.get(category)
+      .sort((a, b) => a.title.localeCompare(b.title, "ko"))
+      .map((type) => makeItem(callRow({ kind: "type", item: type }, false), () => callDetail(type, store)));
+    items.forEach((item) => typeList.append(item));
+    tintGroup(index, heading, items);
+    root.append(heading, typeList);
+  });
 
   if (cases.length > 0) {
     const caseList = el("ul", "list");

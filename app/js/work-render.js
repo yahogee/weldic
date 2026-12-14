@@ -1,6 +1,6 @@
 /* Screens for the work manual: task cards, the "오늘" screen (month calendar + upcoming events).
    All text goes through textContent (no HTML injection). */
-import { el, appendHighlighted, cardDetail, pageDetail } from "./render.js";
+import { el, appendHighlighted, cardDetail, pageDetail, tintGroup } from "./render.js";
 import { todoSection } from "./todo-view.js";
 import { syncPanel } from "./sync-view.js";
 import { loadEvents, saveEvents, personalEventsOn, monthEventMap, buildEvent, DEFAULT_COLOR } from "./event-store.js";
@@ -91,10 +91,11 @@ function dayLabel(offset) {
 }
 
 /** Row shown in lists for a task card. */
-export function taskRow(task) {
+export function taskRow(task, showCategory = true) {
   const row = el("span", "row-main");
   row.append(el("span", "row-title", task.title));
-  row.append(el("span", "chip", task.category));
+  // 카테고리별로 묶여 배경색이 다른 목록에서는 칩을 생략 (스크롤 줄이기)
+  if (showCategory) row.append(el("span", "chip", task.category));
   if (task.sample) row.append(sampleBadge());
   return row;
 }
@@ -148,7 +149,8 @@ export function taskDetail(task, store, regex = null) {
   box.append(el("h3", "", task.steps_title || "하는 순서"));
   const steps = el("ol", "steps");
   // fold_long: 공공데이터 카드처럼 항목이 긴 카드는 긴 항목을 접어서 보여 줌 (업무 매뉴얼 카드는 그대로)
-  task.steps.forEach((step) => steps.append(task.fold_long ? foldableItem(step, regex) : textElement("li", "", step, regex)));
+  // 카드 글 앞에 "1. " 같은 번호가 이미 있으면 떼어 낸다 (목록이 번호를 붙이므로 "1. 1." 로 겹침 방지)
+  task.steps.map((step) => step.replace(/^\d+[.)]\s+/, "")).forEach((step) => steps.append(task.fold_long ? foldableItem(step, regex) : textElement("li", "", step, regex)));
   box.append(steps);
 
   if ((task.menu_paths || []).length > 0) {
@@ -209,8 +211,10 @@ function eventRow(event, label, accent) {
 }
 
 /** Append a titled list of items to a container. */
-function appendSection(root, title, items) {
-  root.append(el("h2", "section-title", title));
+function appendSection(root, title, items, hueIndex = null) {
+  const heading = el("h2", "section-title", title);
+  if (hueIndex !== null) tintGroup(hueIndex, heading, items);
+  root.append(heading);
   const list = el("ul", "list");
   items.forEach((item) => list.append(item));
   root.append(list);
@@ -431,11 +435,11 @@ export function tasksView(store, makeItem) {
     if (!groups.has(task.category)) groups.set(task.category, []);
     groups.get(task.category).push(task);
   });
-  [...groups.keys()].sort((a, b) => a.localeCompare(b, "ko")).forEach((category) => {
+  [...groups.keys()].sort((a, b) => a.localeCompare(b, "ko")).forEach((category, index) => {
     const items = groups.get(category)
       .sort((a, b) => a.title.localeCompare(b.title, "ko"))
-      .map((task) => makeItem(taskRow(task), () => taskDetail(task, store)));
-    appendSection(root, category, items);
+      .map((task) => makeItem(taskRow(task, false), () => taskDetail(task, store)));
+    appendSection(root, category, items, index);
   });
   return root;
 }

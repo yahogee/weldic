@@ -52,10 +52,26 @@ function originalLink(doc, label) {
 }
 
 /** Row shown in the result list for a term card. */
-export function cardRow(card) {
+// 카테고리마다 서로 다른 배경색을 주기 위한 색상(hue) 순서. 150도씩 건너뛰어 이웃한 묶음이 확연히 다르게 보임
+const GROUP_HUES = [0, 150, 300, 90, 240, 30, 180, 330, 120, 270, 60, 210];
+
+/** 묶음 번호(0부터)에 맞는 색을 제목과 항목들에 입힌다. */
+export function tintGroup(index, titleNode, items) {
+  const hue = GROUP_HUES[index % GROUP_HUES.length];
+  if (titleNode) {
+    titleNode.classList.add("tinted-title");
+    titleNode.style.setProperty("--cat-h", hue);
+  }
+  items.forEach((item) => {
+    item.classList.add("tinted");
+    item.style.setProperty("--cat-h", hue);
+  });
+}
+
+export function cardRow(card, showSystem = true) {
   const row = el("span", "row-main");
   row.append(el("span", "row-title", card.term));
-  row.append(el("span", "chip", card.system));
+  if (showSystem) row.append(el("span", "chip", card.system));
   row.append(el("span", `badge status-${card.status === "검수 전" ? "pending" : "ok"}`, card.status));
   return row;
 }

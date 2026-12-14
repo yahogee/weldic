@@ -193,3 +193,17 @@ footer p { margin: 2px 0; }
 .sync-code { font-family: ui-monospace, monospace; font-size: 1rem; word-break: break-all; margin: 6px 0; user-select: all; }
 .sync-link { word-break: break-all; user-select: all; }
 .sync-box .todo-input { margin-top: 8px; }
+
+/* 카테고리별 배경색: 묶음마다 색(--cat-h)이 달라서 한눈에 구분됨. 칩 글자 대신 색으로 구분 */
+.item.tinted { background: hsl(var(--cat-h) 80% 91%); border-color: hsl(var(--cat-h) 40% 78%); }
+.item.tinted.open { border-color: var(--accent); }
+.section-title.tinted-title, .group-title.tinted-title {
+  color: hsl(var(--cat-h) 60% 24%); font-weight: 700;
+  border-left: 8px solid hsl(var(--cat-h) 60% 55%); padding-left: 10px;
+}
+.group-title { font-size: 1rem; margin: 14px 0 6px; }
+@media (prefers-color-scheme: dark) {
+  .item.tinted { background: hsl(var(--cat-h) 38% 21%); border-color: hsl(var(--cat-h) 28% 32%); }
+  .item.tinted.open { border-color: var(--accent); }
+  .section-title.tinted-title, .group-title.tinted-title { color: hsl(var(--cat-h) 70% 80%); border-left-color: hsl(var(--cat-h) 55% 55%); }
+}

@@ -1,7 +1,7 @@
 /* App entry: wires the search box, tabs, result lists, detail view and document panel. */
 import { loadStore, loadAllPages } from "./data.js";
 import { searchCards, searchPages, tokenize } from "./search.js";
-import { el, cardRow, pageRow, cardDetail, pageDetail, docsPanel, buildHighlightRegex } from "./render.js";
+import { el, cardRow, pageRow, cardDetail, pageDetail, docsPanel, buildHighlightRegex, tintGroup } from "./render.js";
 import { createOpenList } from "./openlist.js";
 import { toSearchShapes, toCallSearchShapes } from "./work-data.js";
 import { taskRow, taskDetail, homeView, tasksView } from "./work-render.js";
@@ -76,11 +76,22 @@ function renderTerms() {
     : "";
   if (store.cards.length === 0) return;
   results.append(el("h2", "section-title", "용어 카드"));
-  const list = el("ul", "list");
-  [...store.cards].sort((a, b) => a.term.localeCompare(b.term, "ko")).forEach((card) => {
-    list.append(makeItem(cardRow(card), () => cardDetail(card, store.manifest.docs, null, store.cards)));
+  // 제도(system)별로 묶고, 묶음마다 배경색을 다르게
+  const bySystem = new Map();
+  store.cards.forEach((card) => {
+    if (!bySystem.has(card.system)) bySystem.set(card.system, []);
+    bySystem.get(card.system).push(card);
   });
-  results.append(list);
+  [...bySystem.keys()].sort((a, b) => a.localeCompare(b, "ko")).forEach((system, index) => {
+    const heading = el("h3", "group-title", system);
+    const list = el("ul", "list");
+    const items = bySystem.get(system)
+      .sort((a, b) => a.term.localeCompare(b.term, "ko"))
+      .map((card) => makeItem(cardRow(card, false), () => cardDetail(card, store.manifest.docs, null, store.cards)));
+    items.forEach((item) => list.append(item));
+    tintGroup(index, heading, items);
+    results.append(heading, list);
+  });
 }
 
 /** Draw the screen of one tab (called when no search text is typed). */
