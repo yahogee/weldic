@@ -206,3 +206,9 @@ footer p { margin: 2px 0; }
 @media (prefers-color-scheme: dark) {
   :root { --tint-rgb: 106, 166, 234; }
 }
+
+/* 글 속 카드 링크와 각주 */
+.ref-link { font: inherit; padding: 0 2px; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: inherit; }
+.ref-link:hover, .ref-link:focus-visible { background: var(--surface); border-radius: 4px; }
+.footnotes { margin: 14px 0 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.footnote { margin: 2px 0; font-size: .8rem; color: var(--muted); line-height: 1.5; }

@@ -23,10 +23,78 @@ const FOLD_OPEN_LABEL = "전체 보기";
 const FOLD_CLOSE_LABEL = "접기";
 const DEFAULT_TASK_NOTE = "업무 매뉴얼을 정리한 참고용이에요. 금액·기준은 해마다 바뀔 수 있으니 기준일을 보고, 최신 공문과 담당자 안내로 확인하세요.";
 
-/** Create an element whose text can be highlighted for search matches. */
+// ---- 카드 이름이 글 속에 나오면 눌러서 그 카드로 가는 링크 ----
+// 글 속의 '카드 제목' (따옴표) 또는 (OO 카드) 를 찾아, 제목이 겹치는 업무 카드가 딱 하나면 링크로 바꾼다.
+const REF_MIN_WORD_LENGTH = 2;           // 낱말 맞추기에서 쓰는 낱말의 최소 글자 수
+const REF_MIN_WORD_COUNT = 2;            // 낱말이 이 개수 이상 있어야 낱말 맞추기를 함
+const REF_MIN_KEY_LENGTH = 3;            // 이보다 짧은 이름은 엉뚱한 카드에 걸리기 쉬워 링크하지 않음
+const REF_PATTERN = /'([^'\n]{2,60})'|‘([^’\n]{2,60})’|\(([^()'‘’\n]{2,30}) 카드\)/g;
+let refStore = null;                     // 링크할 카드를 찾을 자료 (main.js가 시작할 때 넣음)
+let refIndex = null;                     // 카드 제목을 비교하기 쉬운 형태로 바꿔 둔 목록
+
+/** 제목 비교용: 공백·기호·앞뒤 꼬리표([케이스], (12/11 노트))를 뗀다. */
+function refKey(text) {
+  return text.replace(/^\[[^\]]*\]\s*/, "").replace(/\([^)]*노트\)\s*$/, "").replace(/[\s·,.:;()'‘’"“”\-]/g, "");
+}
+
+/** main.js가 자료를 읽은 뒤 한 번 부른다. */
+export function setRefStore(store) {
+  refStore = store;
+  refIndex = store.work.tasks.map((task) => ({ task, key: refKey(task.title) }));
+}
+
+/** 글 속 이름에 해당하는 업무 카드를 찾는다. 하나로 정해지지 않으면 null. */
+export function findTaskByRef(name) {
+  if (!refIndex) return null;
+  const key = refKey(name);
+  if (key.length < REF_MIN_KEY_LENGTH) return null;
+  const contains = refIndex.filter((entry) => entry.key.includes(key));
+  if (contains.length === 1) return contains[0].task;
+  const exact = contains.filter((entry) => entry.key === key);
+  if (exact.length === 1) return exact[0].task;
+  const starts = contains.filter((entry) => entry.key.startsWith(key));
+  if (starts.length === 1) return starts[0].task;
+  if (contains.length > 1) return null;
+  // 제목을 줄여 쓴 경우: 이름의 낱말(2글자 이상)이 모두 제목 안에 있으면 그 카드로 본다
+  const words = name.split(/[\s,·]+/).map(refKey).filter((word) => word.length >= REF_MIN_WORD_LENGTH);
+  if (words.length < REF_MIN_WORD_COUNT) return null;
+  const byWords = refIndex.filter((entry) => words.every((word) => entry.key.includes(word)));
+  return byWords.length === 1 ? byWords[0].task : null;
+}
+
+/** 카드 링크 버튼: 누르면 그 자리에서 카드가 열리고 "돌아가기"로 되돌아온다. */
+function refButton(task, label, regex) {
+  const button = el("button", "ref-link");
+  button.type = "button";
+  button.title = `${task.title} 카드 열기`;
+  appendHighlighted(button, label, regex);
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const box = button.closest(".detail-body");
+    if (box) showLinked(box, taskDetail(task, refStore));
+  });
+  return button;
+}
+
+/** 글을 넣되, 카드 이름이 있으면 링크로 바꾼다. 검색어 강조는 그대로 유지. */
+export function appendLinked(parent, text, regex) {
+  let last = 0;
+  for (const match of text.matchAll(REF_PATTERN)) {
+    const name = match[1] || match[2] || match[3];
+    const task = findTaskByRef(name);
+    if (!task) continue;
+    const start = match.index + match[0].indexOf(name);
+    if (start > last) appendHighlighted(parent, text.slice(last, start), regex);
+    parent.append(refButton(task, name, regex));
+    last = start + name.length;
+  }
+  if (last < text.length) appendHighlighted(parent, text.slice(last), regex);
+}
+
+/** Create an element whose text can be highlighted for search matches (and card names become links). */
 export function textElement(tag, className, text, regex) {
   const node = el(tag, className);
-  appendHighlighted(node, text, regex);
+  appendLinked(node, text, regex);
   return node;
 }
 
@@ -42,7 +110,7 @@ export function foldPreview(text) {
 function foldableItem(text, regex) {
   const item = el("li", "");
   if (text.length <= FOLD_MIN_CHARS) {
-    appendHighlighted(item, text, regex);
+    appendLinked(item, text, regex);
     return item;
   }
   const preview = textElement("span", "fold-text", foldPreview(text), regex);
@@ -164,6 +232,12 @@ export function taskDetail(task, store, regex = null) {
     const cautions = el("ul", "plain-list");
     task.cautions.forEach((text) => cautions.append(textElement("li", "", text, regex)));
     box.append(cautions);
+  }
+  // 각주: 앱 안에 따로 설명할 카드가 없는 말은 카드 아래쪽에 작은 글씨로 풀이를 붙인다
+  if ((task.footnotes || []).length > 0) {
+    const notes = el("div", "footnotes");
+    task.footnotes.forEach((entry) => notes.append(textElement("p", "footnote", `※ ${entry.term}: ${entry.text}`, regex)));
+    box.append(notes);
   }
   const linked = linkedChips(task, store, box);
   if (linked.length > 0) {

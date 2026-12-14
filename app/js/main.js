@@ -4,7 +4,7 @@ import { searchCards, searchPages, tokenize } from "./search.js";
 import { el, cardRow, pageRow, cardDetail, pageDetail, docsPanel, buildHighlightRegex, tintGroup } from "./render.js";
 import { createOpenList } from "./openlist.js";
 import { toSearchShapes, toCallSearchShapes } from "./work-data.js";
-import { taskRow, taskDetail, homeView, tasksView } from "./work-render.js";
+import { taskRow, taskDetail, homeView, tasksView, setRefStore } from "./work-render.js";
 import { callRow, callDetail, caseDetail, callsView } from "./call-render.js";
 import { practiceView } from "./practice.js";
 import { startSync, connectFromLink, onSyncPulled } from "./sync.js";
@@ -22,6 +22,7 @@ const TABS = [
 const DEFAULT_TAB = TABS[0].id;
 
 const store = await loadStore();
+setRefStore(store);
 const wide = window.matchMedia(WIDE_QUERY);
 const input = document.getElementById("q");
 const clearButton = document.getElementById("clearBtn");

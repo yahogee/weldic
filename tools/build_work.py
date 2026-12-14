@@ -116,6 +116,10 @@ def clean_task(task, card_ids, docs_by_file):
         problems.append("steps_title must be text")
     if "note" in task and not is_text(task["note"]):
         problems.append("note must be text")
+    if "footnotes" in task:
+        notes = task["footnotes"]
+        if not (isinstance(notes, list) and all(isinstance(n, dict) and is_text(n.get("term")) and is_text(n.get("text")) for n in notes)):
+            problems.append("footnotes must be a list of {term, text}")
     if "fold_long" in task and not isinstance(task["fold_long"], bool):
         problems.append("fold_long must be true or false")
     for field in ("aliases", "menu_paths", "cautions"):
