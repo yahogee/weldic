@@ -52,19 +52,23 @@ function originalLink(doc, label) {
 }
 
 /** Row shown in the result list for a term card. */
-// 카테고리마다 서로 다른 배경색을 주기 위한 색상(hue) 순서. 150도씩 건너뛰어 이웃한 묶음이 확연히 다르게 보임
-const GROUP_HUES = [0, 150, 300, 90, 240, 30, 180, 330, 120, 270, 60, 210];
+// 묶음마다 같은 기본색(파랑)의 투명도를 다르게 줘서 배경을 구분한다. 채도는 그대로 두고 농도만 달라 눈이 편함.
+// 투명도 12단계(0.03~0.36)를 5칸씩 건너뛰며 쓰므로 이웃한 묶음끼리는 농도 차이가 크게 난다.
+const ALPHA_LEVEL_COUNT = 12;
+const ALPHA_STEP = 0.03;
+const ALPHA_JUMP = 5;
 
-/** 묶음 번호(0부터)에 맞는 색을 제목과 항목들에 입힌다. */
+/** 묶음 번호(0부터)에 맞는 농도를 제목과 항목들에 입힌다. */
 export function tintGroup(index, titleNode, items) {
-  const hue = GROUP_HUES[index % GROUP_HUES.length];
+  const level = ((index * ALPHA_JUMP) % ALPHA_LEVEL_COUNT) + 1;
+  const alpha = (level * ALPHA_STEP).toFixed(2);
   if (titleNode) {
     titleNode.classList.add("tinted-title");
-    titleNode.style.setProperty("--cat-h", hue);
+    titleNode.style.setProperty("--cat-a", alpha);
   }
   items.forEach((item) => {
     item.classList.add("tinted");
-    item.style.setProperty("--cat-h", hue);
+    item.style.setProperty("--cat-a", alpha);
   });
 }
 

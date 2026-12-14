@@ -194,16 +194,15 @@ footer p { margin: 2px 0; }
 .sync-link { word-break: break-all; user-select: all; }
 .sync-box .todo-input { margin-top: 8px; }
 
-/* 카테고리별 배경색: 묶음마다 색(--cat-h)이 달라서 한눈에 구분됨. 칩 글자 대신 색으로 구분 */
-.item.tinted { background: hsl(var(--cat-h) 80% 91%); border-color: hsl(var(--cat-h) 40% 78%); }
+/* 묶음별 배경 농도: 같은 기본색의 투명도(--cat-a)만 달라서 채도는 낮고 위아래 구분은 확실함 */
+:root { --tint-rgb: 30, 94, 168; }
+.item.tinted { background: rgba(var(--tint-rgb), var(--cat-a)); border-color: rgba(var(--tint-rgb), calc(var(--cat-a) + 0.18)); }
 .item.tinted.open { border-color: var(--accent); }
 .section-title.tinted-title, .group-title.tinted-title {
-  color: hsl(var(--cat-h) 60% 24%); font-weight: 700;
-  border-left: 8px solid hsl(var(--cat-h) 60% 55%); padding-left: 10px;
+  color: var(--text); font-weight: 700;
+  border-left: 8px solid rgba(var(--tint-rgb), calc(var(--cat-a) + 0.35)); padding-left: 10px;
 }
 .group-title { font-size: 1rem; margin: 14px 0 6px; }
 @media (prefers-color-scheme: dark) {
-  .item.tinted { background: hsl(var(--cat-h) 38% 21%); border-color: hsl(var(--cat-h) 28% 32%); }
-  .item.tinted.open { border-color: var(--accent); }
-  .section-title.tinted-title, .group-title.tinted-title { color: hsl(var(--cat-h) 70% 80%); border-left-color: hsl(var(--cat-h) 55% 55%); }
+  :root { --tint-rgb: 106, 166, 234; }
 }
