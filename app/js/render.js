@@ -52,23 +52,19 @@ function originalLink(doc, label) {
 }
 
 /** Row shown in the result list for a term card. */
-// 묶음마다 같은 기본색(파랑)의 투명도를 단계적으로 낮춰서 위에서 아래로 이어지는 그라데이션처럼 보이게 한다.
-// 첫 묶음이 원본 농도이고, 다음 묶음부터 원본 농도의 13%씩 연해진다. 5단계 뒤에는 다시 원본 농도로 돌아간다.
-const TINT_BASE_ALPHA = 0.38;           // 원본 농도 (기본색이 배경 위에 얹히는 정도)
-const TINT_STEP_RATIO = 0.13;           // 한 단계마다 원본 농도에서 빼는 비율
-const TINT_STEPS_PER_CYCLE = 5;         // 이 단계 수만큼 연해진 뒤 다시 원본 농도로 시작
+// 묶음마다 무지개색(빨주노초파남보) 하나를 정해, 제목 박스 배경과 카드 테두리에 같은 색을 쓴다. 카드 배경은 그대로 둠.
+const RAINBOW_HUES = [0, 28, 50, 130, 215, 245, 280];   // 빨 주 노 초 파 남 보 (색상 각도)
 
-/** 묶음 번호(0부터)에 맞는 농도를 제목과 항목들에 입힌다. */
+/** 묶음 번호(0부터)에 맞는 무지개색을 제목과 항목들에 입힌다. 7개 뒤에는 처음 색으로 돌아간다. */
 export function tintGroup(index, titleNode, items) {
-  const step = index % TINT_STEPS_PER_CYCLE;
-  const alpha = (TINT_BASE_ALPHA * (1 - TINT_STEP_RATIO * step)).toFixed(3);
+  const hue = RAINBOW_HUES[index % RAINBOW_HUES.length];
   if (titleNode) {
     titleNode.classList.add("tinted-title");
-    titleNode.style.setProperty("--cat-a", alpha);
+    titleNode.style.setProperty("--cat-h", hue);
   }
   items.forEach((item) => {
     item.classList.add("tinted");
-    item.style.setProperty("--cat-a", alpha);
+    item.style.setProperty("--cat-h", hue);
   });
 }
 

@@ -194,17 +194,17 @@ footer p { margin: 2px 0; }
 .sync-link { word-break: break-all; user-select: all; }
 .sync-box .todo-input { margin-top: 8px; }
 
-/* 묶음별 배경 농도: 같은 기본색의 투명도(--cat-a)만 달라서 채도는 낮고 위아래 구분은 확실함 */
-:root { --tint-rgb: 30, 94, 168; }
-.item.tinted { background: rgba(var(--tint-rgb), var(--cat-a)); border-color: rgba(var(--tint-rgb), calc(var(--cat-a) + 0.18)); }
+/* 묶음 구분: 제목 박스 배경과 카드 테두리가 같은 무지개색(--cat-h). 카드 배경은 원래대로 */
+.item.tinted { border: 2px solid hsl(var(--cat-h) 65% 45%); }
 .item.tinted.open { border-color: var(--accent); }
 .section-title.tinted-title, .group-title.tinted-title {
-  color: var(--text); font-weight: 700;
-  border-left: 8px solid rgba(var(--tint-rgb), calc(var(--cat-a) + 0.35)); padding-left: 10px;
+  display: block; color: var(--text); font-weight: 700;
+  background: hsl(var(--cat-h) 80% 50% / 0.22); border-radius: 8px; padding: 6px 12px;
 }
 .group-title { font-size: 1rem; margin: 14px 0 6px; }
 @media (prefers-color-scheme: dark) {
-  :root { --tint-rgb: 106, 166, 234; }
+  .item.tinted { border-color: hsl(var(--cat-h) 70% 60%); }
+  .item.tinted.open { border-color: var(--accent); }
 }
 
 /* 글 속 카드 링크와 각주 */
