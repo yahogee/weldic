@@ -195,7 +195,7 @@ footer p { margin: 2px 0; }
 .sync-box .todo-input { margin-top: 8px; }
 
 /* 묶음 구분: 제목 박스 배경과 카드 테두리가 같은 무지개색(--cat-h). 카드 배경은 원래대로 */
-.item.tinted { border: 2px solid hsl(var(--cat-h) 65% 45%); }
+.item.tinted { border: 1px solid hsl(var(--cat-h) 65% 45%); }
 .item.tinted.open { border-color: var(--accent); }
 .section-title.tinted-title, .group-title.tinted-title {
   display: block; color: var(--text); font-weight: 700;
