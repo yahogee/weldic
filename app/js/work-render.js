@@ -15,6 +15,11 @@ import {
 const SUNDAY_COLUMN = 0;                 // 달력에서 일요일 칸의 번호
 const WEEKDAY_HEADERS = ["일", "월", "화", "수", "목", "금", "토"];
 const MAX_BARS_PER_DAY = 2;              // 달력 한 칸에 보여 줄 내 일정 색 막대 수 (넘으면 +N)
+// 오늘 탭 묶음마다 정해 둔 무지개색 번호 (어떤 묶음이 없어도 색은 그대로 유지됨)
+const TODAY_GROUP_WEEK = 0;
+const TODAY_GROUP_MONTH = 1;
+const TODAY_GROUP_ANYTIME = 2;
+const TODAY_GROUP_PERIOD = 3;
 const SAMPLE_BADGE_TEXT = "예시";
 const FOLD_MIN_CHARS = 200;              // 이 글자 수를 넘는 항목만 접어서 보여 줌 (fold_long 카드에 한해)
 const FOLD_PREVIEW_CHARS = 150;          // 접었을 때 보여 줄 앞부분 글자 수
@@ -320,13 +325,13 @@ export function homeView(store, today, makeItem, closeOpen) {
   }
 
   const dated = (entries) => entries.map(({ event, date }) => makeItem(eventRow(event, formatDate(date)), open(event)));
-  if (model.week.length > 0) appendSection(root, "앞으로 7일", dated(model.week));
-  if (model.month.length > 0) appendSection(root, "이번 달 남은 일", dated(model.month));
+  if (model.week.length > 0) appendSection(root, "앞으로 7일", dated(model.week), TODAY_GROUP_WEEK);
+  if (model.month.length > 0) appendSection(root, "이번 달 남은 일", dated(model.month), TODAY_GROUP_MONTH);
   if (model.anytime.length > 0) {
-    appendSection(root, "이번 달 안에 하면 되는 일", model.anytime.map(({ event }) => makeItem(eventRow(event, "이번 달 중"), open(event))));
+    appendSection(root, "이번 달 안에 하면 되는 일", model.anytime.map(({ event }) => makeItem(eventRow(event, "이번 달 중"), open(event))), TODAY_GROUP_ANYTIME);
   }
   if (model.periods.length > 0) {
-    appendSection(root, "진행 중인 기간", model.periods.map(({ event, end }) => makeItem(eventRow(event, `~ ${formatDate(end)}`), open(event))));
+    appendSection(root, "진행 중인 기간", model.periods.map(({ event, end }) => makeItem(eventRow(event, `~ ${formatDate(end)}`), open(event))), TODAY_GROUP_PERIOD);
   }
   root.append(el("p", "note", "일정은 업무 매뉴얼을 정리한 참고용이에요. 정확한 날짜는 공문과 담당자 안내를 확인하세요."));
   root.append(syncPanel());
