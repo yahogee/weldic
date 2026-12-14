@@ -52,16 +52,16 @@ function originalLink(doc, label) {
 }
 
 /** Row shown in the result list for a term card. */
-// 묶음마다 같은 기본색(파랑)의 투명도를 다르게 줘서 배경을 구분한다. 채도는 그대로 두고 농도만 달라 눈이 편함.
-// 투명도 12단계(0.03~0.36)를 5칸씩 건너뛰며 쓰므로 이웃한 묶음끼리는 농도 차이가 크게 난다.
-const ALPHA_LEVEL_COUNT = 12;
-const ALPHA_STEP = 0.03;
-const ALPHA_JUMP = 5;
+// 묶음마다 같은 기본색(파랑)의 투명도를 단계적으로 낮춰서 위에서 아래로 이어지는 그라데이션처럼 보이게 한다.
+// 첫 묶음이 원본 농도이고, 다음 묶음부터 원본 농도의 13%씩 연해진다. 5단계 뒤에는 다시 원본 농도로 돌아간다.
+const TINT_BASE_ALPHA = 0.38;           // 원본 농도 (기본색이 배경 위에 얹히는 정도)
+const TINT_STEP_RATIO = 0.13;           // 한 단계마다 원본 농도에서 빼는 비율
+const TINT_STEPS_PER_CYCLE = 5;         // 이 단계 수만큼 연해진 뒤 다시 원본 농도로 시작
 
 /** 묶음 번호(0부터)에 맞는 농도를 제목과 항목들에 입힌다. */
 export function tintGroup(index, titleNode, items) {
-  const level = ((index * ALPHA_JUMP) % ALPHA_LEVEL_COUNT) + 1;
-  const alpha = (level * ALPHA_STEP).toFixed(2);
+  const step = index % TINT_STEPS_PER_CYCLE;
+  const alpha = (TINT_BASE_ALPHA * (1 - TINT_STEP_RATIO * step)).toFixed(3);
   if (titleNode) {
     titleNode.classList.add("tinted-title");
     titleNode.style.setProperty("--cat-a", alpha);
